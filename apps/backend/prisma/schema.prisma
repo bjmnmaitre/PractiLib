@@ -1,0 +1,118 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  password String
+  firstName String
+  lastName String
+  phone String?
+  role UserRole @default(PATIENT)
+  isVerified Boolean @default(false)
+  bookings Booking[]
+  reviews Review[]
+  favorites Favorite[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Professional {
+  id String @id @default(cuid())
+  rppsId String? @unique
+  firstName String
+  lastName String
+  specialty String
+  phone String
+  email String
+  address String
+  city String
+  latitude Float
+  longitude Float
+  rating Float @default(0)
+  reviewCount Int @default(0)
+  workingHours Json?
+  slots Slot[]
+  bookings Booking[]
+  reviews Review[]
+  favorites Favorite[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([city])
+  @@index([specialty])
+}
+
+model Slot {
+  id String @id @default(cuid())
+  professionalId String
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  booking Booking?
+  startTime DateTime
+  endTime DateTime
+  available Boolean @default(true)
+  type String @default("consultation")
+  duration Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([professionalId])
+  @@index([startTime])
+}
+
+model Booking {
+  id String @id @default(cuid())
+  slotId String @unique
+  slot Slot @relation(fields: [slotId], references: [id], onDelete: Restrict)
+  professionalId String
+  professional Professional @relation(fields: [professionalId], references: [id])
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  patientName String
+  patientEmail String
+  reason String
+  status BookingStatus @default(PENDING)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+  @@index([professionalId])
+}
+
+model Review {
+  id String @id @default(cuid())
+  professionalId String
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id])
+  rating Int
+  comment String
+  createdAt DateTime @default(now())
+  @@unique([professionalId, userId])
+}
+
+model Favorite {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professionalId String
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Cascade)
+  @@unique([userId, professionalId])
+}
+
+enum UserRole {
+  PATIENT
+  PROFESSIONAL
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
